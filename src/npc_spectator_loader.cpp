@@ -21,8 +21,10 @@
 */
 
 void AddSC_ArenaSpectatorNPC();
+void AddSC_BattlegroundSpectator();
 
 void Addmod_npc_spectatorScripts()
 {
     AddSC_ArenaSpectatorNPC();
+    AddSC_BattlegroundSpectator();
 }

@@ -46,12 +46,16 @@ enum NpcSpectatorActions {
 class ConfigLoaderNpcSpectator : public WorldScript
 {
 public:
-    ConfigLoaderNpcSpectator() : WorldScript("config_loader_npc_spectator") { }
+    ConfigLoaderNpcSpectator() : WorldScript("config_loader_npc_spectator", { WORLDHOOK_ON_AFTER_CONFIG_LOAD }) { }
+
+    void OnAfterConfigLoad(bool reload) override;
 };
 
 class ArenaSpectatorNPC
 {
 public:
+    static constexpr uint8 GamesOnPage = 14;
+
     static ArenaSpectatorNPC* instance();
 
     std::string GetClassIconById(uint8 id);
@@ -65,8 +69,6 @@ public:
     void ClearBGMap();
 
 private:
-    const uint8 GamesOnPage = 14;
-
     typedef std::unordered_map<uint32, Battleground*> BGMap;
     BGMap _bgMap;
 };

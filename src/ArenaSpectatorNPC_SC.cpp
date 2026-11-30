@@ -23,9 +23,11 @@
 #include "AccountMgr.h"
 #include "ArenaSpectator.h"
 #include "ArenaSpectatorNPC.h"
+#include "BattlegroundSpectator.h"
 #include "Chat.h"
 #include "ScriptMgr.h"
 #include "ScriptedGossip.h"
+#include "StringFormat.h"
 #include "World.h"
 
 uint32 ARENA_TYPE_1v1 = 1;
@@ -107,6 +109,12 @@ public:
             AddGossipItemFor(player, GOSSIP_ICON_BATTLE, "|TInterface\\icons\\Achievement_Arena_5v5_4:30:30:-20:0|t 5v5 (|cffff0000" + sArenaSpectatorNPC->GetMatchCount(ARENA_TYPE_5v5) + "|r in progress)", GOSSIP_SENDER_MAIN, NPC_SPECTATOR_ACTION_5V5_GAMES);
         }
 
+        if (sBattlegroundSpectator->IsEnabled())
+            AddGossipItemFor(player, GOSSIP_ICON_BATTLE,
+                Acore::StringFormat("|TInterface\\icons\\Achievement_BG_masterofallBGs:30:30:-20:0|t Battleground "
+                    "(|cffff0000{}|r in progress)", sBattlegroundSpectator->GetMatches().size()),
+                NPC_SPECTATOR_SENDER_BG_TYPES, 0);
+
         AddGossipItemFor(player, GOSSIP_ICON_DOT, "|TInterface\\icons\\achievement_boss_cthun:30:30:-20:0|tSpectate Specific Player", GOSSIP_SENDER_MAIN, NPC_SPECTATOR_ACTION_SPECIFIC, "", 0, true);
         AddGossipItemFor(player, GOSSIP_ICON_DOT, "|TInterface\\PaperDollInfoFrame\\UI-GearManager-Undo:30:30:-20:0|tRefresh", GOSSIP_SENDER_MAIN, NPC_SPECTATOR_ACTION_MAIN_MENU);
         AddGossipItemFor(player, GOSSIP_ICON_CHAT, "|TInterface/ICONS/inv_misc_questionmark:30:30:-20:0|t Help", GOSSIP_SENDER_MAIN, NPC_SPECTATOR_ACTION_HELP);
@@ -114,11 +122,38 @@ public:
         return true;
     }
 
-    bool OnGossipSelect(Player* player, Creature* creature, uint32 /*sender*/, uint32 action) override {
+    bool OnGossipSelect(Player* player, Creature* creature, uint32 sender, uint32 action) override {
         if (!player || !creature)
             return true;
 
         ClearGossipMenuFor(player);
+
+        switch (sender)
+        {
+            case NPC_SPECTATOR_SENDER_BG_TYPES:
+            case NPC_SPECTATOR_SENDER_BG_MATCHES:
+            case NPC_SPECTATOR_SENDER_BG_SPECTATE:
+                // The option can be turned off while the menu is open
+                if (!sBattlegroundSpectator->IsEnabled())
+                    return OnGossipHello(player, creature);
+
+                if (sender == NPC_SPECTATOR_SENDER_BG_SPECTATE)
+                {
+                    CloseGossipMenuFor(player);
+                    sBattlegroundSpectator->SpectateMatch(player, action);
+                    return true;
+                }
+
+                if (sender == NPC_SPECTATOR_SENDER_BG_TYPES)
+                    sBattlegroundSpectator->ShowTypes(player);
+                else
+                    sBattlegroundSpectator->ShowMatches(player, action >> 16, action & 0xFFFF);
+
+                SendGossipMenuFor(player, DEFAULT_GOSSIP_MESSAGE, creature->GetGUID());
+                return true;
+            default:
+                break;
+        }
 
         if (action == NPC_SPECTATOR_ACTION_MAIN_MENU) {
             OnGossipHello(player, creature);
@@ -201,7 +236,9 @@ public:
                 ChatHandler handler(player->GetSession());
                 char const *pTarget = target->GetName().c_str();
                 CloseGossipMenuFor(player);
-                ArenaSpectator::HandleSpectatorSpectateCommand(&handler, pTarget);
+                if (!sBattlegroundSpectator->TrySpectate(player, target))
+                    ArenaSpectator::HandleSpectatorSpectateCommand(&handler, pTarget);
+
                 return true;
             }
             ChatHandler(player->GetSession()).PSendSysMessage("Player is not online or does not exist.");
@@ -212,6 +249,11 @@ public:
         return true;
     }
 };
+
+void ConfigLoaderNpcSpectator::OnAfterConfigLoad(bool /*reload*/)
+{
+    sBattlegroundSpectator->LoadConfig();
+}
 
 void AddSC_ArenaSpectatorNPC()
 {
