@@ -41,7 +41,7 @@
 #include "WorldSession.h"
 #include "WorldStateDefines.h"
 #include <algorithm>
-#include <array>
+#include <map>
 #include <string>
 
 // Negative auras that do not stop a player from spectating, as in ArenaSpectator.cpp
@@ -54,23 +54,6 @@ enum BattlegroundSpectatorExemptAuras
     SPECTATOR_EXEMPT_AURA_EXHAUSTION            = 57723,
     SPECTATOR_EXEMPT_AURA_SATED                 = 57724
 };
-
-struct SupportedBattleground
-{
-    BattlegroundTypeId TypeId;
-    char const* Icon;
-};
-
-// In menu order
-static constexpr std::array<SupportedBattleground, 6> SupportedBattlegrounds =
-{{
-    { BATTLEGROUND_WS, "Achievement_BG_winWSG" },
-    { BATTLEGROUND_AB, "Achievement_BG_winAB" },
-    { BATTLEGROUND_AV, "Achievement_BG_winAV" },
-    { BATTLEGROUND_EY, "Achievement_BG_winEOS" },
-    { BATTLEGROUND_SA, "Achievement_BG_winSOA" },
-    { BATTLEGROUND_IC, "INV_BannerPVP_03" }
-}};
 
 static std::string const StateKey = "mod-npc-spectator.battleground.state";
 static std::string const MatchKey = "mod-npc-spectator.battleground.match";
@@ -297,16 +280,7 @@ std::vector<Battleground const*> BattlegroundSpectator::GetMatches(BattlegroundT
             continue;
 
         // The real type groups random battlegrounds with the directly queued ones
-        BattlegroundTypeId const realTypeId = bg->GetBgTypeID(true);
-        if (typeId != BATTLEGROUND_TYPE_NONE && realTypeId != typeId)
-            continue;
-
-        auto const isRealType = [realTypeId](SupportedBattleground const& supported)
-        {
-            return supported.TypeId == realTypeId;
-        };
-
-        if (std::any_of(SupportedBattlegrounds.begin(), SupportedBattlegrounds.end(), isRealType))
+        if (typeId == BATTLEGROUND_TYPE_NONE || bg->GetBgTypeID(true) == typeId)
             matches.push_back(bg);
     }
 
@@ -568,17 +542,15 @@ void BattlegroundSpectator::ShowTypes(Player* player)
     AddGossipItemFor(player, 11, "< Main Menu >", GOSSIP_SENDER_MAIN, NPC_SPECTATOR_ACTION_MAIN_MENU);
     AddGossipItemFor(player, 4, "Refresh", NPC_SPECTATOR_SENDER_BG_TYPES, 0);
 
-    for (SupportedBattleground const& supported : SupportedBattlegrounds)
-    {
-        std::vector<Battleground const*> const matches = GetMatches(supported.TypeId);
-        if (matches.empty())
-            continue;
+    std::map<BattlegroundTypeId, std::vector<Battleground const*>> matchesByType;
+    for (Battleground const* bg : GetMatches())
+        matchesByType[bg->GetBgTypeID(true)].push_back(bg);
 
+    for (auto const& [typeId, matches] : matchesByType)
         AddGossipItemFor(player, GOSSIP_ICON_BATTLE,
-            Acore::StringFormat("|TInterface\\icons\\{}:30:30:-20:0|t {} (|cffff0000{}|r in progress)",
-                supported.Icon, matches.front()->GetName(), matches.size()),
-            NPC_SPECTATOR_SENDER_BG_MATCHES, GetMatchesAction(supported.TypeId, 0));
-    }
+            Acore::StringFormat("|TInterface\\icons\\Achievement_BG_masterofallBGs:30:30:-20:0|t {} "
+                "(|cffff0000{}|r in progress)", matches.front()->GetName(), matches.size()),
+            NPC_SPECTATOR_SENDER_BG_MATCHES, GetMatchesAction(typeId, 0));
 }
 
 void BattlegroundSpectator::ShowMatches(Player* player, uint32 typeId, uint32 page)
