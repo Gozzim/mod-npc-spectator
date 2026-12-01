@@ -191,6 +191,8 @@ public:
             case CMSG_ENABLETAXI:
             case CMSG_ACTIVATETAXI:
             case CMSG_ACTIVATETAXIEXPRESS:
+            // The core does not check that the reporter takes part in the match
+            case CMSG_REPORT_PVP_AFK:
                 return !GetSpectator(session);
             // The core would record desertion
             case CMSG_LEAVE_BATTLEFIELD:
