@@ -403,6 +403,13 @@ void BattlegroundSpectator::Update(Player* player)
     Battleground* bg = FindBattleground(player);
     if (!bg || bg->GetStatus() == STATUS_WAIT_LEAVE || !player->IsAlive() || player->GetSession()->IsSocketClosed())
     {
+        // The core only resurrects players on their way out while the battleground exists
+        if (!bg && !player->IsAlive())
+        {
+            player->ResurrectPlayer(1.0f);
+            player->SpawnCorpseBones();
+        }
+
         Leave(player);
         return;
     }
