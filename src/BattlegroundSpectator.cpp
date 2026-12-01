@@ -34,7 +34,6 @@
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "ScriptedGossip.h"
-#include "SpellAuraEffects.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "StringFormat.h"

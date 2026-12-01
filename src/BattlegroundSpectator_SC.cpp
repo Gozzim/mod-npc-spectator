@@ -25,7 +25,6 @@
 #include "Chat.h"
 #include "ChatCommand.h"
 #include "Log.h"
-#include "Map.h"
 #include "ObjectAccessor.h"
 #include "Opcodes.h"
 #include "Optional.h"
