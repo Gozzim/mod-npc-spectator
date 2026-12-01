@@ -1,11 +1,28 @@
 [worldserver]
 
 ###################################################################################################
-#   NPC ARENA SPECTATOR
+#   NPC SPECTATOR
 #
 #   NpcArenaSpectator.Enable
 #       Description: Enable system
 #       Default: 1
+#
+#   NpcArenaSpectator.Battleground.Enable
+#       Description: Allow spectating running battlegrounds from the NPC, by name search and with
+#                    ".spect spectate <name>".
+#                    Setting it to 0 blocks new entries only. Current battleground spectators can
+#                    still watch and leave, stay restricted and are removed when the match ends.
+#                    NpcArenaSpectator.Enable = 0 disables the NPC but not the .spect commands.
+#                    NpcArenaSpectator.ShowUnrated does not apply to battlegrounds.
+#       Known limits: - Battleground spectators are missing from /who.
+#                     - Visibility.GroupMode = 2 always reveals stealthed players of the
+#                       spectator's faction.
+#                     - During Spirit of Competition, the winner draw can pick a spectator. The
+#                       spectator gets no reward, but neither does any participant.
+#                     - With mod-arena-replay's ArenaReplay.SaveBattlegrounds = 1, battleground
+#                       replays can appear as matches.
+#       Default: 0 - (Disabled)
+#                1 - (Enabled)
 #
 
 NpcArenaSpectator.Enable = 1
@@ -19,3 +36,5 @@ NpcArenaSpectator.3v3soloQ.Enable = 0
 NpcArenaSpectator.3v3soloQ.ArenaType = 4
 
 NpcArenaSpectator.Enable5v5 = 1
+
+NpcArenaSpectator.Battleground.Enable = 0
