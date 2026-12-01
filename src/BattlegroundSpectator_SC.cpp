@@ -134,6 +134,20 @@ public:
     }
 };
 
+// In some battlegrounds, any death in Unit::Kill costs the victim's team reinforcements
+class BattlegroundSpectator_Unit : public UnitScript
+{
+public:
+    BattlegroundSpectator_Unit() : UnitScript("BattlegroundSpectator_Unit", true, { UNITHOOK_ON_DAMAGE }) { }
+
+    void OnDamage(Unit* /*attacker*/, Unit* victim, uint32& damage) override
+    {
+        Player* player = victim->ToPlayer();
+        if (player && player->IsSpectator() && sBattlegroundSpectator->IsSpectating(player))
+            damage = 0;
+    }
+};
+
 static Player* GetSpectator(WorldSession* session)
 {
     Player* player = session ? session->GetPlayer() : nullptr;
@@ -358,6 +372,7 @@ void AddSC_BattlegroundSpectator()
     new BattlegroundSpectator_Map();
     new BattlegroundSpectator_BG();
     new BattlegroundSpectator_Player();
+    new BattlegroundSpectator_Unit();
     new BattlegroundSpectator_Server();
     new BattlegroundSpectator_Command();
 }
