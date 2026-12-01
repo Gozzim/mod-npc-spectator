@@ -133,7 +133,8 @@ public:
     }
 };
 
-// In some battlegrounds, any death in Unit::Kill costs the victim's team reinforcements
+// With no damage, a fall below the map kills the spectator through Player::KillPlayer instead of Unit::Kill, which
+// would cost their team a reinforcement in Alterac Valley and Isle of Conquest
 class BattlegroundSpectator_Unit : public UnitScript
 {
 public:
