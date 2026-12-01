@@ -1,7 +1,7 @@
 [worldserver]
 
 ###################################################################################################
-#   NPC ARENA SPECTATOR
+#   NPC SPECTATOR
 #
 #   NpcArenaSpectator.Enable
 #       Description: Enable system

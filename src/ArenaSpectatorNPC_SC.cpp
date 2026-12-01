@@ -90,7 +90,7 @@ public:
             return true;
 
         if (!sConfigMgr->GetOption<bool>("NpcArenaSpectator.Enable", true)) {
-            ChatHandler(player->GetSession()).SendSysMessage("Arena Spectator disabled!");
+            ChatHandler(player->GetSession()).SendSysMessage("Spectator disabled!");
             return true;
         }
 
