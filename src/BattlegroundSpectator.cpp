@@ -22,20 +22,17 @@
 
 #include "BattlegroundSpectator.h"
 #include "AreaDefines.h"
-#include "ArenaSpectator.h"
 #include "ArenaSpectatorNPC.h"
 #include "Battleground.h"
 #include "BattlegroundMgr.h"
 #include "Chat.h"
 #include "Config.h"
 #include "DBCStores.h"
-#include "LFGMgr.h"
 #include "Map.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "ScriptedGossip.h"
-#include "SpellAuras.h"
-#include "SpellInfo.h"
+#include "SpectatorCommon.h"
 #include "StringFormat.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
@@ -44,21 +41,8 @@
 #include <map>
 #include <string>
 
-// Negative auras that do not stop a player from spectating, as in ArenaSpectator.cpp
-enum BattlegroundSpectatorExemptAuras
-{
-    SPECTATOR_EXEMPT_AURA_RESURRECTION_SICKNESS = 15007,
-    SPECTATOR_EXEMPT_AURA_TRICKED_OR_TREATED    = 24755,
-    SPECTATOR_EXEMPT_AURA_FORBEARANCE           = 25771,
-    SPECTATOR_EXEMPT_AURA_BG_DESERTER           = 26013,
-    SPECTATOR_EXEMPT_AURA_EXHAUSTION            = 57723,
-    SPECTATOR_EXEMPT_AURA_SATED                 = 57724
-};
-
 static std::string const StateKey = "mod-npc-spectator.battleground.state";
 static std::string const MatchKey = "mod-npc-spectator.battleground.match";
-
-static constexpr int32 DetectionPenalty = -1000000;
 
 static Battleground* FindBattleground(Player const* player)
 {
@@ -72,18 +56,6 @@ static Battleground* FindBattleground(Player const* player)
 static BattlegroundSpectatorMatch* FindMatchData(Map const* map)
 {
     return map ? map->CustomData.Get<BattlegroundSpectatorMatch>(MatchKey) : nullptr;
-}
-
-// Added rather than set, because auras also add to these values. The core sets the drunk value, which would discard
-// the penalty and make removing it wrong.
-static void AddToDetection(Player* player, int32 value)
-{
-    for (uint8 i = 0; i < TOTAL_STEALTH_TYPES; ++i)
-        player->m_stealthDetect.AddValue(StealthType(i), value);
-
-    for (uint8 i = 0; i < TOTAL_INVISIBILITY_TYPES; ++i)
-        if (i != INVISIBILITY_DRUNK)
-            player->m_invisibilityDetect.AddValue(InvisibilityType(i), value);
 }
 
 static void ClearBattlegroundId(Player* player)
@@ -113,78 +85,6 @@ static Player* ChooseArrivalTarget(Battleground const* bg)
     }
 
     return deadTarget;
-}
-
-// Same checks, order and messages as ArenaSpectator::HandleSpectatorSpectateCommand
-static std::vector<std::string> GetPersonalRestrictions(Player* player)
-{
-    std::vector<std::string> errors;
-
-    if (player->IsBeingTeleported() || !player->IsInWorld())
-        errors.push_back("Can't use while being teleported.");
-
-    if (!player->FindMap() || player->FindMap()->Instanceable())
-        errors.push_back("Can't use while in instance, bg or arena.");
-
-    if (player->GetVehicle())
-        errors.push_back("Can't be on a vehicle.");
-
-    if (player->IsInCombat())
-        errors.push_back("Can't be in combat.");
-
-    if (player->IsUsingLfg())
-        errors.push_back("Can't spectate while using LFG system.");
-
-    if (player->InBattlegroundQueue())
-        errors.push_back("Can't be queued for arena or bg.");
-
-    if (player->GetGroup())
-        errors.push_back("Can't be in a group.");
-
-    if (player->HasUnitState(UNIT_STATE_ISOLATED))
-        errors.push_back("Can't be isolated.");
-
-    if (player->m_mover != player)
-        errors.push_back("You must control yourself.");
-
-    if (player->IsInFlight())
-        errors.push_back("Can't be in flight.");
-
-    if (player->IsMounted())
-        errors.push_back("Dismount before spectating.");
-
-    if (!player->IsAlive())
-        errors.push_back("Must be alive.");
-
-    if (!player->m_Controlled.empty())
-        errors.push_back("Can't be controlling creatures.");
-
-    for (auto const& itr : *player->GetVisibleAuras())
-    {
-        Aura* aura = itr.second->GetBase();
-        if (!aura || itr.second->IsPositive() || aura->IsPermanent() || aura->GetDuration() >= HOUR * IN_MILLISECONDS)
-            continue;
-
-        switch (aura->GetSpellInfo()->Id)
-        {
-            case lfg::LFG_SPELL_DUNGEON_DESERTER:
-            case lfg::LFG_SPELL_DUNGEON_COOLDOWN:
-            case SPECTATOR_EXEMPT_AURA_BG_DESERTER:
-            case SPECTATOR_EXEMPT_AURA_SATED:
-            case SPECTATOR_EXEMPT_AURA_EXHAUSTION:
-            case SPECTATOR_EXEMPT_AURA_FORBEARANCE:
-            case SPECTATOR_EXEMPT_AURA_RESURRECTION_SICKNESS:
-            case SPECTATOR_EXEMPT_AURA_TRICKED_OR_TREATED:
-                continue;
-            default:
-                break;
-        }
-
-        errors.push_back("Can't have negative auras.");
-        break;
-    }
-
-    return errors;
 }
 
 // False for states that are not part of the match score: the personal EY capture bar, Wintergrasp and BG holidays
@@ -327,24 +227,13 @@ void BattlegroundSpectator::Deactivate(Player* player)
     if (!state)
         return;
 
-    // Reset first, so that the visibility hooks no longer override the values set below
+    // Reset first, so that the visibility hooks no longer override the values RevealSpectator sets
     bool const wasActive = state->Active;
     state->InstanceId = 0;
     state->Active = false;
 
-    if (!wasActive)
-        return;
-
-    // The player may have changed their GM modes while spectating, so use the current ones
-    AccountTypes const security = player->GetSession()->GetSecurity();
-    player->SetServerSideVisibility(SERVERSIDE_VISIBILITY_GM, player->isGMVisible() ? SEC_PLAYER : security);
-    player->SetServerSideVisibilityDetect(SERVERSIDE_VISIBILITY_GM, player->IsGameMaster() ? security : SEC_PLAYER);
-
-    AddToDetection(player, -DetectionPenalty);
-
-    // Restores the combat reach. SetIsSpectator(false) is left to the core, which calls it on arrival: calling it
-    // here could briefly lift the restrictions.
-    player->SetObjectScale(player->GetObjectScale());
+    if (wasActive)
+        RevealSpectator(player);
 }
 
 void BattlegroundSpectator::Leave(Player* player)
@@ -406,23 +295,7 @@ void BattlegroundSpectator::Watch(Player* player, Player* target)
         !bg->IsPlayerInBattleground(target->GetGUID()))
         return;
 
-    if (WorldObject* viewpoint = player->GetViewpoint())
-        if (Unit* watched = viewpoint->ToUnit())
-        {
-            ObjectGuid const watchedGuid = watched->GetGUID();
-            watched->RemoveAurasByType(SPELL_AURA_BIND_SIGHT, player->GetGUID());
-            player->RemoveAurasDueToSpell(SPECTATOR_SPELL_BINDSIGHT, player->GetGUID(), (1 << EFFECT_1));
-
-            // Watching the same participant again returns to the spectator's own view
-            if (watchedGuid == target->GetGUID())
-                return;
-        }
-
-    if (player->GetGuidValue(PLAYER_FARSIGHT) || player->m_seer != player)
-        return;
-
-    if (player->HaveAtClient(target))
-        player->CastSpell(target, SPECTATOR_SPELL_BINDSIGHT, true);
+    SwitchSpectatorView(player, target);
 }
 
 bool BattlegroundSpectator::TrySpectate(Player* player, Player* target)
@@ -461,27 +334,7 @@ void BattlegroundSpectator::SpectateMatch(Player* player, uint32 instanceId)
 
 bool BattlegroundSpectator::RescueFromUnderMap(Player* player, WorldPacket const& packet)
 {
-    if (player->IsBeingTeleported())
-        return false;
-
-    // A copy, because the core still needs the original's read position
-    WorldPacket data(packet);
-
-    ObjectGuid guid;
-    data >> guid.ReadAsPacked();
-    if (guid != player->GetGUID())
-        return false;
-
-    MovementInfo movementInfo;
-    movementInfo.guid = guid;
-    player->GetSession()->ReadMovementInfo(data, &movementInfo);
-
-    Position const& position = movementInfo.pos;
-    if (!position.IsPositionValid())
-        return false;
-
-    // The test after which WorldSession::HandleMoverRelocation kills the player
-    if (position.GetPositionZ() >= player->GetMap()->GetMinHeight(position.GetPositionX(), position.GetPositionY()))
+    if (!IsMovingBelowMap(player, packet))
         return false;
 
     Battleground* bg = FindBattleground(player);
@@ -590,16 +443,9 @@ void BattlegroundSpectator::ShowMatches(Player* player, uint32 typeId, uint32 pa
 
 void BattlegroundSpectator::Activate(Player* player)
 {
-    // Set first, so that the visibility hooks override the values set below
+    // Set first, so that the visibility hooks override the values HideSpectator sets
     player->CustomData.GetDefault<BattlegroundSpectatorState>(StateKey)->Active = true;
-
-    player->SetServerSideVisibility(SERVERSIDE_VISIBILITY_GM, SEC_PLAYER);
-    player->SetServerSideVisibilityDetect(SERVERSIDE_VISIBILITY_GM, SEC_PLAYER);
-
-    AddToDetection(player, DetectionPenalty);
-
-    // Stealthed units closer than the combat reach are visible whatever the detection values are
-    player->SetFloatValue(UNIT_FIELD_COMBATREACH, 0.0f);
+    HideSpectator(player);
 }
 
 void BattlegroundSpectator::StartSpectating(Player* player, Battleground* bg, Player* target)
@@ -635,7 +481,7 @@ void BattlegroundSpectator::StartSpectating(Player* player, Battleground* bg, Pl
         return;
     }
 
-    std::vector<std::string> const errors = GetPersonalRestrictions(player);
+    std::vector<std::string> const errors = GetSpectatorRestrictions(player);
     if (!errors.empty())
     {
         handler.SendSysMessage("To spectate, please fix the following:");

@@ -24,6 +24,47 @@
 #       Default: 0 - (Disabled)
 #                1 - (Enabled)
 #
+#   NpcArenaSpectator.Dungeon.Enable
+#       Description: Allow spectating running dungeon runs (not raids) from the NPC, by name search
+#                    and with ".spect spectate <name>".
+#                    A run is any dungeon instance with at least one player in it.
+#                    Setting it to 0 blocks new entries only. Current spectators can still watch
+#                    and leave, stay restricted and are removed by the rules below.
+#                    Spectators are sent back:
+#                    - 10 seconds after all final bosses of the map are dead. Maps without a
+#                      marked final boss (e.g. Naxxramas, Trial of the Crusader) end only the other
+#                      ways. In Ulduar the final boss is Algalon.
+#                    - 5 minutes after the last player left the run, unless one returns.
+#                    - On a reset, and 1 minute before the instance's scheduled reset. No one can
+#                      start spectating within 5 minutes of that reset.
+#                    During a boss fight in a raid or in Halls of Reflection, no one can start
+#                    spectating. Bind and lock rules do not stop spectating, and spectating never
+#                    changes a bind or lock.
+#                    Spectators are internally in GM mode, so they take no slot and are never
+#                    refused as full. A player account found in GM mode at login is taken out of
+#                    it and, inside a dungeon, sent to its entry point.
+#       Known limits: - Spectating counts once towards the hourly instance limit.
+#                     - Scripts that cast on every player or give quest credit to every player on
+#                       the map, and instance enter scripts, can reach spectators. Spectators
+#                       take no damage and gain no achievements, XP or reputation.
+#                     - When a boss with an instance bind dies, the "now saved to this instance"
+#                       message and the calendar lockout can appear; the lock is removed at once.
+#                     - Spectators are missing from /who.
+#                     - Visibility.GroupMode = 2 always reveals stealthed players of the
+#                       spectator's faction.
+#                     - While spectators are inside, a reset attempt fails once and removes them.
+#                     - After a server crash during spectating, a player who had no bind for that
+#                       instance may keep a temporary one until it resets.
+#       Default: 0 - (Disabled)
+#                1 - (Enabled)
+#
+#   NpcArenaSpectator.Raid.Enable
+#       Description: Allow spectating running raid runs from the NPC, by name search and with
+#                    ".spect spectate <name>". Works as NpcArenaSpectator.Dungeon.Enable: its rules
+#                    and known limits apply to raid runs too.
+#       Default: 0 - (Disabled)
+#                1 - (Enabled)
+#
 
 NpcArenaSpectator.Enable = 1
 
@@ -38,3 +79,5 @@ NpcArenaSpectator.3v3soloQ.ArenaType = 4
 NpcArenaSpectator.Enable5v5 = 1
 
 NpcArenaSpectator.Battleground.Enable = 0
+NpcArenaSpectator.Dungeon.Enable = 0
+NpcArenaSpectator.Raid.Enable = 0

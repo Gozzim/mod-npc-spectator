@@ -9,6 +9,8 @@ NPC for players to use the arena spectating feature in a more elegant way than u
 
 It can also be used to spectate battlegrounds. This is disabled by default: set `NpcArenaSpectator.Battleground.Enable = 1` to enable it.
 
+Dungeon and raid runs can also be spectated. This is disabled by default: set `NpcArenaSpectator.Dungeon.Enable = 1` and `NpcArenaSpectator.Raid.Enable = 1` to enable it.
+
 ## Requirements
 Requires at least revision [azerothcore-wotlk@6792c7d](https://github.com/azerothcore/azerothcore-wotlk/commit/6792c7de3747359b8eb8f40bab4e0da8e7d83370) of AzerothCore
 
