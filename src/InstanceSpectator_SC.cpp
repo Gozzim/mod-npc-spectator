@@ -186,6 +186,7 @@ static bool IsInstanceSettingOpcode(uint16 opcode)
         case CMSG_RESET_INSTANCES:
         case MSG_SET_DUNGEON_DIFFICULTY:
         case MSG_SET_RAID_DIFFICULTY:
+        case CMSG_SET_SAVED_INSTANCE_EXTEND:
         // An LFG group of the spectator on the run's map could take the participants' dungeon completion
         case CMSG_LFG_JOIN:
             return true;
