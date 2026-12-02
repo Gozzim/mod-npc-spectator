@@ -127,12 +127,16 @@ NpcArenaSpectator.Battleground.Enable = 0
 #      achievements, XP or reputation.
 #    - When a boss with an instance bind dies, the "now saved to this instance" message and the
 #      calendar lockout can appear; the lock is removed at once.
+#    - While spectating, the Raid Information panel shows the run's instance instead of the
+#      spectator's own lock, which is back when they leave. A spectator with a lock for that map
+#      and difficulty also gets the "Your instance lock is scheduled to expire" message on entry.
 #    - Spectators are missing from /who.
 #    - Visibility.GroupMode = 2 always reveals stealthed players of the spectator's faction.
 #    - While spectators are inside, a reset attempt fails once and removes them.
 #    - After a server crash during spectating, a player who had no bind for that instance keeps a
-#      temporary one until it resets. Entering that dungeon alone then takes them into that run,
-#      and while they are inside, the run's group cannot enter it.
+#      temporary one until it resets. Entering that dungeon alone or as group leader then takes
+#      them, and their group, into that run, and while they are inside, the run's group cannot
+#      enter it.
 #
 #    NpcArenaSpectator.Dungeon.Enable
 #        Description: Allow spectating running dungeon runs (not raids) from the NPC, by name
