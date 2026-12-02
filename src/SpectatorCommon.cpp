@@ -21,7 +21,9 @@
 */
 
 #include "SpectatorCommon.h"
+#include "AreaDefines.h"
 #include "ArenaSpectator.h"
+#include "Chat.h"
 #include "LFGMgr.h"
 #include "Map.h"
 #include "Opcodes.h"
@@ -30,6 +32,8 @@
 #include "SpellInfo.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
+#include <string>
+#include <vector>
 
 void AddSpectatorDetection(Player* player, int32 value)
 {
@@ -87,7 +91,7 @@ void SwitchSpectatorView(Player* player, Player* target)
         player->CastSpell(target, SPECTATOR_SPELL_BINDSIGHT, true);
 }
 
-std::vector<std::string> GetSpectatorRestrictions(Player* player)
+static std::vector<std::string> GetSpectatorRestrictions(Player* player)
 {
     std::vector<std::string> errors;
 
@@ -156,6 +160,37 @@ std::vector<std::string> GetSpectatorRestrictions(Player* player)
     }
 
     return errors;
+}
+
+void SetSpectatorFlags(Player* player)
+{
+    if (!player->IsSpectator())
+        player->SetIsSpectator(true);
+
+    player->SetFloatValue(UNIT_FIELD_COMBATREACH, 0.0f);
+}
+
+bool CheckDeathKnightQuestline(Player* player)
+{
+    if (!player->IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_TELEPORT) || player->GetMapId() != MAP_EBON_HOLD)
+        return true;
+
+    ChatHandler(player->GetSession()).SendSysMessage("Death Knights can't spectate before finishing questline.");
+    return false;
+}
+
+bool CheckSpectatorRestrictions(Player* player)
+{
+    std::vector<std::string> const errors = GetSpectatorRestrictions(player);
+    if (errors.empty())
+        return true;
+
+    ChatHandler handler(player->GetSession());
+    handler.SendSysMessage("To spectate, please fix the following:");
+    for (std::string const& error : errors)
+        handler.PSendSysMessage("- {}", error);
+
+    return false;
 }
 
 bool IsMovingBelowMap(Player* player, WorldPacket const& packet)

@@ -109,13 +109,13 @@ NpcArenaSpectator.Battleground.Enable = 0
 #      leave, stay restricted and are removed by the rules below.
 #    - Spectators are sent back:
 #      - 10 seconds after all final bosses of the map are dead. Maps without a marked final boss
-#        (e.g. Naxxramas, Trial of the Crusader) end only the other ways. In Ulduar the final
-#        boss is Algalon.
+#        end only the other ways. In Ulduar the final boss is Algalon.
 #      - 5 minutes after the last player left the run, unless one returns.
 #      - On a reset, and 1 minute before the instance's scheduled reset.
 #    - No one can start spectating within 5 minutes of the instance's scheduled reset, or during
 #      a boss fight in a raid or in Halls of Reflection.
-#    - Bind and lock rules do not stop spectating, and spectating never changes a bind or lock.
+#    - Bind and lock rules do not stop spectating. The spectator's binds and locks are restored
+#      when they leave.
 #    - Spectators are internally in GM mode, so they take no slot and are never refused as full.
 #      A player account found in GM mode at login is taken out of it and, inside a dungeon, sent
 #      to its entry point.
@@ -130,8 +130,9 @@ NpcArenaSpectator.Battleground.Enable = 0
 #    - Spectators are missing from /who.
 #    - Visibility.GroupMode = 2 always reveals stealthed players of the spectator's faction.
 #    - While spectators are inside, a reset attempt fails once and removes them.
-#    - After a server crash during spectating, a player who had no bind for that instance may keep
-#      a temporary one until it resets.
+#    - After a server crash during spectating, a player who had no bind for that instance keeps a
+#      temporary one until it resets. Entering that dungeon alone then takes them into that run,
+#      and while they are inside, the run's group cannot enter it.
 #
 #    NpcArenaSpectator.Dungeon.Enable
 #        Description: Allow spectating running dungeon runs (not raids) from the NPC, by name

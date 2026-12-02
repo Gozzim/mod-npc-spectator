@@ -178,10 +178,20 @@ static Player* GetSpectator(WorldSession* session)
     return player && sInstanceSpectator->IsSpectating(player) ? player : nullptr;
 }
 
-// The spectator's bind and difficulty are restored on leaving, so they must not change in between
 static bool IsInstanceSettingOpcode(uint16 opcode)
 {
-    return opcode == CMSG_RESET_INSTANCES || opcode == MSG_SET_DUNGEON_DIFFICULTY || opcode == MSG_SET_RAID_DIFFICULTY;
+    switch (opcode)
+    {
+        // The spectator's bind and difficulty are restored on leaving, so they must not change in between
+        case CMSG_RESET_INSTANCES:
+        case MSG_SET_DUNGEON_DIFFICULTY:
+        case MSG_SET_RAID_DIFFICULTY:
+        // An LFG group of the spectator on the run's map could take the participants' dungeon completion
+        case CMSG_LFG_JOIN:
+            return true;
+        default:
+            return false;
+    }
 }
 
 class InstanceSpectator_Server : public ServerScript

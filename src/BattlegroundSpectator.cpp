@@ -21,7 +21,6 @@
 */
 
 #include "BattlegroundSpectator.h"
-#include "AreaDefines.h"
 #include "ArenaSpectatorNPC.h"
 #include "Battleground.h"
 #include "BattlegroundMgr.h"
@@ -214,11 +213,7 @@ void BattlegroundSpectator::OnBeforeEnterMap(Player* player)
 
 void BattlegroundSpectator::ApplySpectatorState(Player* player)
 {
-    if (!player->IsSpectator())
-        player->SetIsSpectator(true);
-
-    // Every scale change restores the combat reach, including the one caused by the spectator model
-    player->SetFloatValue(UNIT_FIELD_COMBATREACH, 0.0f);
+    SetSpectatorFlags(player);
 }
 
 void BattlegroundSpectator::Deactivate(Player* player)
@@ -452,11 +447,8 @@ void BattlegroundSpectator::StartSpectating(Player* player, Battleground* bg, Pl
 {
     ChatHandler handler(player->GetSession());
 
-    if (player->IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_TELEPORT) && player->GetMapId() == MAP_EBON_HOLD)
-    {
-        handler.SendSysMessage("Death Knights can't spectate before finishing questline.");
+    if (!CheckDeathKnightQuestline(player))
         return;
-    }
 
     if (bg->GetStatus() == STATUS_WAIT_LEAVE)
     {
@@ -481,15 +473,8 @@ void BattlegroundSpectator::StartSpectating(Player* player, Battleground* bg, Pl
         return;
     }
 
-    std::vector<std::string> const errors = GetSpectatorRestrictions(player);
-    if (!errors.empty())
-    {
-        handler.SendSysMessage("To spectate, please fix the following:");
-        for (std::string const& error : errors)
-            handler.PSendSysMessage("- {}", error);
-
+    if (!CheckSpectatorRestrictions(player))
         return;
-    }
 
     // Two units with the same type of invisibility can detect each other
     player->RemoveAurasByType(SPELL_AURA_MOD_INVISIBILITY);

@@ -24,8 +24,6 @@
 #define _SpectatorCommon_H_
 
 #include "Define.h"
-#include <string>
-#include <vector>
 
 class Player;
 class WorldPacket;
@@ -57,8 +55,14 @@ void RevealSpectator(Player* player);
 // Watches the target, or returns to the spectator's own view when they already watch it. The caller checks the target.
 void SwitchSpectatorView(Player* player, Player* target);
 
+// Sets the core's spectator flag and removes the combat reach. Every scale change restores the combat reach,
+// including the one caused by the spectator model, so this runs again on each update.
+void SetSpectatorFlags(Player* player);
+
+// Both return false, after telling the player why, when they cannot start spectating
+bool CheckDeathKnightQuestline(Player* player);
 // Same checks, order and messages as ArenaSpectator::HandleSpectatorSpectateCommand
-std::vector<std::string> GetSpectatorRestrictions(Player* player);
+bool CheckSpectatorRestrictions(Player* player);
 
 // True when the movement packet takes the player below the height at which the core kills them
 bool IsMovingBelowMap(Player* player, WorldPacket const& packet);
