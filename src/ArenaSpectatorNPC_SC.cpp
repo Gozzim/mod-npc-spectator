@@ -25,6 +25,8 @@
 #include "ArenaSpectatorNPC.h"
 #include "BattlegroundSpectator.h"
 #include "Chat.h"
+#include "DBCStores.h"
+#include "InstanceSpectator.h"
 #include "ScriptMgr.h"
 #include "ScriptedGossip.h"
 #include "StringFormat.h"
@@ -115,6 +117,14 @@ public:
                     "(|cffff0000{}|r in progress)", sBattlegroundSpectator->GetMatches().size()),
                 NPC_SPECTATOR_SENDER_BG_TYPES, 0);
 
+        for (InstanceSpectatorKind kind : { INSTANCE_SPECTATOR_DUNGEON, INSTANCE_SPECTATOR_RAID })
+            if (sInstanceSpectator->IsEnabled(kind))
+                AddGossipItemFor(player, GOSSIP_ICON_BATTLE,
+                    Acore::StringFormat("|TInterface\\icons\\{}:30:30:-20:0|t {} (|cffff0000{}|r in progress)",
+                        InstanceSpectator::GetKindIcon(kind), InstanceSpectator::GetKindName(kind),
+                        sInstanceSpectator->GetRunCount(kind)),
+                    NPC_SPECTATOR_SENDER_PVE_MAPS, kind);
+
         AddGossipItemFor(player, GOSSIP_ICON_DOT, "|TInterface\\icons\\achievement_boss_cthun:30:30:-20:0|tSpectate Specific Player", GOSSIP_SENDER_MAIN, NPC_SPECTATOR_ACTION_SPECIFIC, "", 0, true);
         AddGossipItemFor(player, GOSSIP_ICON_DOT, "|TInterface\\PaperDollInfoFrame\\UI-GearManager-Undo:30:30:-20:0|tRefresh", GOSSIP_SENDER_MAIN, NPC_SPECTATOR_ACTION_MAIN_MENU);
         AddGossipItemFor(player, GOSSIP_ICON_CHAT, "|TInterface/ICONS/inv_misc_questionmark:30:30:-20:0|t Help", GOSSIP_SENDER_MAIN, NPC_SPECTATOR_ACTION_HELP);
@@ -150,6 +160,31 @@ public:
                     sBattlegroundSpectator->ShowMatches(player, action >> 16, action & 0xFFFF);
 
                 SendGossipMenuFor(player, DEFAULT_GOSSIP_MESSAGE, creature->GetGUID());
+                return true;
+            case NPC_SPECTATOR_SENDER_PVE_MAPS:
+                // The options can be turned off while the menu is open
+                if (!sInstanceSpectator->IsEnabled(InstanceSpectatorKind(action)))
+                    return OnGossipHello(player, creature);
+
+                sInstanceSpectator->ShowMaps(player, InstanceSpectatorKind(action));
+                SendGossipMenuFor(player, DEFAULT_GOSSIP_MESSAGE, creature->GetGUID());
+                return true;
+            case NPC_SPECTATOR_SENDER_PVE_RUNS:
+            {
+                MapEntry const* entry = sMapStore.LookupEntry(action >> 16);
+                if (!entry || !sInstanceSpectator->IsEnabled(InstanceSpectator::GetKind(entry)))
+                    return OnGossipHello(player, creature);
+
+                sInstanceSpectator->ShowRuns(player, action >> 16, action & 0xFFFF);
+                SendGossipMenuFor(player, DEFAULT_GOSSIP_MESSAGE, creature->GetGUID());
+                return true;
+            }
+            case NPC_SPECTATOR_SENDER_PVE_SPECTATE:
+                if (!sInstanceSpectator->IsAnyEnabled())
+                    return OnGossipHello(player, creature);
+
+                CloseGossipMenuFor(player);
+                sInstanceSpectator->SpectateRun(player, action);
                 return true;
             default:
                 break;
@@ -236,7 +271,8 @@ public:
                 ChatHandler handler(player->GetSession());
                 char const *pTarget = target->GetName().c_str();
                 CloseGossipMenuFor(player);
-                if (!sBattlegroundSpectator->TrySpectate(player, target))
+                if (!sBattlegroundSpectator->TrySpectate(player, target) &&
+                    !sInstanceSpectator->TrySpectate(player, target))
                     ArenaSpectator::HandleSpectatorSpectateCommand(&handler, pTarget);
 
                 return true;
@@ -253,6 +289,7 @@ public:
 void ConfigLoaderNpcSpectator::OnAfterConfigLoad(bool /*reload*/)
 {
     sBattlegroundSpectator->LoadConfig();
+    sInstanceSpectator->LoadConfig();
 }
 
 void AddSC_ArenaSpectatorNPC()
