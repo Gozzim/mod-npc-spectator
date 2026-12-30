@@ -35,6 +35,7 @@
 #include "MapMgr.h"
 #include "ObjectMgr.h"
 #include "Player.h"
+#include "PlayerMovementMgr.h"
 #include "ScriptedGossip.h"
 #include "SpectatorCommon.h"
 #include "StringFormat.h"
@@ -103,7 +104,7 @@ static Player* ChooseArrivalTarget(std::vector<Player*> const& participants)
     Player* deadTarget = nullptr;
     for (Player* target : participants)
     {
-        if (target->IsBeingTeleported())
+        if (target->GetMovementMgr().IsBeingTeleported())
             continue;
 
         if (!target->IsAlive())
@@ -341,14 +342,14 @@ void InstanceSpectator::Deactivate(Player* player)
 
 void InstanceSpectator::Leave(Player* player)
 {
-    if (player->IsBeingTeleportedFar())
+    if (player->GetMovementMgr().IsBeingTeleportedFar())
         return;
 
     // While still in the world: SetGameMaster(false) updates the area through the current map
     if (InstanceSpectatorState* state = player->CustomData.Get<InstanceSpectatorState>(StateKey))
         RestoreGameMaster(player, state);
 
-    player->TeleportToEntryPoint();
+    player->GetMovementMgr().TeleportToEntryPoint();
 }
 
 void InstanceSpectator::Logout(Player* player)
@@ -359,7 +360,7 @@ void InstanceSpectator::Logout(Player* player)
 
 void InstanceSpectator::Update(Player* player)
 {
-    if (!IsSpectating(player) || player->IsBeingTeleportedFar())
+    if (!IsSpectating(player) || player->GetMovementMgr().IsBeingTeleportedFar())
         return;
 
     InstanceSpectatorState* state = player->CustomData.Get<InstanceSpectatorState>(StateKey);
@@ -458,7 +459,7 @@ void InstanceSpectator::OnLogin(Player* player)
     player->SetGameMaster(false);
 
     if (player->GetMap()->IsDungeon())
-        player->TeleportToEntryPoint();
+        player->GetMovementMgr().TeleportToEntryPoint();
 }
 
 void InstanceSpectator::OnBindToInstance(Player* player, uint32 mapId, bool permanent)
@@ -485,7 +486,7 @@ void InstanceSpectator::Watch(Player* player, Player* target)
     if (!IsSpectating(player))
         return;
 
-    if (!target || target == player || !target->IsAlive() || !target->IsInWorld() || target->IsBeingTeleported() ||
+    if (!target || target == player || !target->IsAlive() || !target->IsInWorld() || target->GetMovementMgr().IsBeingTeleported() ||
         target->FindMap() != player->FindMap() || !IsParticipant(target))
         return;
 
@@ -652,7 +653,7 @@ void InstanceSpectator::StartSpectating(Player* player, InstanceMap* map, Player
 
     if (!target)
         target = ChooseArrivalTarget(GetParticipants(map));
-    else if (!IsParticipant(target) || target->FindMap() != map || target->IsBeingTeleported())
+    else if (!IsParticipant(target) || target->FindMap() != map || target->GetMovementMgr().IsBeingTeleported())
         target = nullptr;
 
     if (!target)
@@ -697,7 +698,7 @@ void InstanceSpectator::StartSpectating(Player* player, InstanceMap* map, Player
     EnableGameMaster(player, state);
 
     // GM mode and this flag skip MapMgr::PlayerCannotEnter and the slot checks of InstanceMap::CannotEnter
-    if (!player->TeleportTo(mapId, destination.GetPositionX(), destination.GetPositionY(),
+    if (!player->GetMovementMgr().TeleportTo(mapId, destination.GetPositionX(), destination.GetPositionY(),
         destination.GetPositionZ() + 0.25f, destination.GetOrientation(), TELE_TO_GM_MODE))
     {
         RestoreGameMaster(player, state);

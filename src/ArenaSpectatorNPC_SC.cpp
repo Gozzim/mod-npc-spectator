@@ -27,6 +27,7 @@
 #include "Chat.h"
 #include "DBCStores.h"
 #include "InstanceSpectator.h"
+#include "PlayerMovementMgr.h"
 #include "ScriptMgr.h"
 #include "ScriptedGossip.h"
 #include "StringFormat.h"
@@ -64,7 +65,7 @@ public:
 
     void OnPlayerUpdate(Player* player, uint32 /*p_time*/) override
     {
-        if (!player->IsSpectator() || player->IsBeingTeleportedFar())
+        if (!player->IsSpectator() || player->GetMovementMgr().IsBeingTeleportedFar())
             return;
 
         Map* map = player->FindMap();
@@ -75,7 +76,7 @@ public:
         if (!bg || bg->GetStatus() != STATUS_WAIT_LEAVE)
             return;
 
-        player->TeleportToEntryPoint();
+        player->GetMovementMgr().TeleportToEntryPoint();
     }
 };
 
