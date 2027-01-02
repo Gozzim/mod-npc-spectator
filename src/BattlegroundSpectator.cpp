@@ -30,6 +30,7 @@
 #include "Map.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
+#include "PlayerMovementMgr.h"
 #include "ScriptedGossip.h"
 #include "SpectatorCommon.h"
 #include "StringFormat.h"
@@ -64,7 +65,7 @@ static void ClearBattlegroundId(Player* player)
 
 static bool IsAvailableForArrival(Battleground const* bg, Player const* target)
 {
-    return bg->FindBgMap() && target->FindMap() == bg->FindBgMap() && !target->IsBeingTeleported();
+    return bg->FindBgMap() && target->FindMap() == bg->FindBgMap() && !target->GetMovementMgr().IsBeingTeleported();
 }
 
 static Player* ChooseArrivalTarget(Battleground const* bg)
@@ -233,11 +234,11 @@ void BattlegroundSpectator::Deactivate(Player* player)
 
 void BattlegroundSpectator::Leave(Player* player)
 {
-    if (player->IsBeingTeleportedFar())
+    if (player->GetMovementMgr().IsBeingTeleportedFar())
         return;
 
     // Not Player::LeaveBattleground, which records desertion without checking participation
-    player->TeleportToEntryPoint();
+    player->GetMovementMgr().TeleportToEntryPoint();
 }
 
 void BattlegroundSpectator::Logout(Player* player)
@@ -253,7 +254,7 @@ void BattlegroundSpectator::Logout(Player* player)
 
 void BattlegroundSpectator::Update(Player* player)
 {
-    if (!IsSpectating(player) || player->IsBeingTeleportedFar())
+    if (!IsSpectating(player) || player->GetMovementMgr().IsBeingTeleportedFar())
         return;
 
     // A battleground without participants can be deleted without reaching STATUS_WAIT_LEAVE, and a disconnected
@@ -286,7 +287,7 @@ void BattlegroundSpectator::Watch(Player* player, Player* target)
         return;
 
     if (!target || target == player || !target->IsAlive() || !target->IsInWorld() || target->IsSpectator() ||
-        target->IsBeingTeleported() || target->FindMap() != player->FindMap() ||
+        target->GetMovementMgr().IsBeingTeleported() || target->FindMap() != player->FindMap() ||
         !bg->IsPlayerInBattleground(target->GetGUID()))
         return;
 
@@ -492,7 +493,7 @@ void BattlegroundSpectator::StartSpectating(Player* player, Battleground* bg, Pl
         TEAM_NEUTRAL);
     player->SetEntryPoint();
 
-    if (!player->TeleportTo(mapId, destination.GetPositionX(), destination.GetPositionY(),
+    if (!player->GetMovementMgr().TeleportTo(mapId, destination.GetPositionX(), destination.GetPositionY(),
         destination.GetPositionZ() + 0.25f, destination.GetOrientation(), TELE_TO_GM_MODE))
     {
         Deactivate(player);

@@ -28,6 +28,7 @@
 #include "Map.h"
 #include "Opcodes.h"
 #include "Player.h"
+#include "PlayerMovementMgr.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "WorldPacket.h"
@@ -95,7 +96,7 @@ static std::vector<std::string> GetSpectatorRestrictions(Player* player)
 {
     std::vector<std::string> errors;
 
-    if (player->IsBeingTeleported() || !player->IsInWorld())
+    if (player->GetMovementMgr().IsBeingTeleported() || !player->IsInWorld())
         errors.push_back("Can't use while being teleported.");
 
     if (!player->FindMap() || player->FindMap()->Instanceable())
@@ -195,7 +196,7 @@ bool CheckSpectatorRestrictions(Player* player)
 
 bool IsMovingBelowMap(Player* player, WorldPacket const& packet)
 {
-    if (player->IsBeingTeleported())
+    if (player->GetMovementMgr().IsBeingTeleported())
         return false;
 
     // A copy, because the core still needs the original's read position
